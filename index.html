@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WebAR Video Marker Project</title>
+    <!-- Include A-Frame Core -->
+    <script src="https://aframe.io"></script>
+    <!-- Include MindAR Image Tracking Extension -->
+    <script src="https://jsdelivr.net"></script>
+
+    <style>
+        /* Overlay UI styling for mobile user interaction requirement */
+        #ui-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            z-index: 9999;
+            font-family: sans-serif;
+        }
+        #start-btn {
+            padding: 12px 24px; font-size: 18px; background: #007bff;
+            color: white; border: none; border-radius: 5px; cursor: pointer;
+        }
+    </style>
+
+    <script>
+        // Custom A-Frame component to handle video play/pause on tracking events
+        AFRAME.registerComponent('video-controller', {
+            init: function () {
+                const video = document.querySelector("#my-video");
+                
+                // When the image target is recognized by the camera
+                this.el.addEventListener('targetFound', () => {
+                    console.log("Marker Found! Playing video...");
+                    video.play();
+                });
+
+                // When the image target leaves the camera view
+                this.el.addEventListener('targetLost', () => {
+                    console.log("Marker Lost. Pausing video.");
+                    video.pause();
+                });
+            }
+        });
+    </script>
+</head>
+<body>
+
+    <!-- Security Overlay (Required by iOS/Android to allow video audio to playback) -->
+    <div id="ui-overlay">
+        <h2>AR Video Experience</h2>
+        <p>Point your camera at the target image after starting.</p>
+        <button id="start-btn">Tap to Start AR</button>
+    </div>
+
+    <!-- AR Scene Setup -->
+    <!-- REPLACE 'targets.mind' with your compiled tracking file -->
+    <a-scene mindar-image="imageTargetSrc: ./targets.mind; autoStart: false;" 
+             embedded color-space="sRGB" 
+             renderer="colorManagement: true, physicallyCorrectLights" 
+             vr-mode-ui="enabled: false" 
+             device-orientation-permission-ui="enabled: false">
+        
+        <a-assets>
+            <!-- REPLACE 'video.mp4' with your actual video link or local file path -->
+            <video id="my-video" src="./video.mp4" preload="auto" loop="true" response-type="arraybuffer" crossorigin="anonymous" playsinline></video>
+        </a-assets>
+
+        <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+        <!-- AR Target Anchor (targetIndex: 0 matches the 1st image in your compiled file) -->
+        
+            <!-- 3D Plane overlaying the image target to display the video -->
+            <!-- Adjust width and height aspect ratios to match your video dimensions -->
+            <a-video src="#my-video" width="1" height="0.56" position="0 0 0" rotation="0 0 0"></a-video>
+        
+        
+    </a-scene>
+
+    <script>
+        // Handle UI overlay removal and start AR engine
+        document.getElementById('start-btn').addEventListener('click', () => {
+            const overlay = document.getElementById('ui-overlay');
+            const sceneEl = document.querySelector('a-scene');
+            const video = document.querySelector('#my-video');
+            
+            overlay.style.display = 'none'; // Hide overlay
+            video.load();                   // Pre-trigger video stream allocation
+            sceneEl.systems["mindar-image-system"].start(); // Start camera and AR tracking
+        });
+    </script>
+</body>
+</html>
